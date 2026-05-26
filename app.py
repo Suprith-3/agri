@@ -148,62 +148,61 @@ def seed_database(app_instance):
     # Start seeding in background thread if needed
     # threading.Thread(target=seed_database, args=(app,)).start()
 
-if __name__ == '__main__':
-    with app.app_context():
+with app.app_context():
+    try:
+        print("[DB Orbit] Establishing connection to BHOOMITRA Cloud (Supabase)...")
+        from models.marketplace import CropListing
+        from models.prediction import YieldPrediction, ChatHistory
+        from models.scheme import GovernmentScheme, SchemeApplication
+        from models.labour import LabourWorker
+        from models.shop import Shop, Product, Supplier, Sale, SaleItem, AutoOrder, ShopNotification
+        
+        # Ensure all tables are created (including the new CustomerOrder table)
+        db.create_all()
+        print("[DB Orbit] Tables Synchronized.")
+        
+        # Migration: Sync Schema Columns (Resilient Mode)
+        from sqlalchemy import text
+        # 1. Product Image
         try:
-            print("[DB Orbit] Establishing connection to BHOOMITRA Cloud (Supabase)...")
-            from models.marketplace import CropListing
-            from models.prediction import YieldPrediction, ChatHistory
-            from models.scheme import GovernmentScheme, SchemeApplication
-            from models.labour import LabourWorker
-            from models.shop import Shop, Product, Supplier, Sale, SaleItem, AutoOrder, ShopNotification
-            
-            # Ensure all tables are created (including the new CustomerOrder table)
-            db.create_all()
-            print("[DB Orbit] Tables Synchronized.")
-            
-            # Migration: Sync Schema Columns (Resilient Mode)
-            from sqlalchemy import text
-            # 1. Product Image
-            try:
-                db.session.execute(text("ALTER TABLE shop_products ADD COLUMN image VARCHAR(255)"))
-                db.session.commit()
-            except: db.session.rollback()
-            # 2. Partner Name
-            try:
-                db.session.execute(text("ALTER TABLE shops ADD COLUMN partner_name VARCHAR(150)"))
-                db.session.commit()
-            except: db.session.rollback()
-            # 3. Partner Details
-            try:
-                db.session.execute(text("ALTER TABLE shops ADD COLUMN partner_details TEXT"))
-                db.session.commit()
-            except: db.session.rollback()
-            # 4. Tracking ID
-            try:
-                db.session.execute(text("ALTER TABLE customer_orders ADD COLUMN tracking_id VARCHAR(50)"))
-                db.session.commit()
-            except: db.session.rollback()
+            db.session.execute(text("ALTER TABLE shop_products ADD COLUMN image VARCHAR(255)"))
+            db.session.commit()
+        except: db.session.rollback()
+        # 2. Partner Name
+        try:
+            db.session.execute(text("ALTER TABLE shops ADD COLUMN partner_name VARCHAR(150)"))
+            db.session.commit()
+        except: db.session.rollback()
+        # 3. Partner Details
+        try:
+            db.session.execute(text("ALTER TABLE shops ADD COLUMN partner_details TEXT"))
+            db.session.commit()
+        except: db.session.rollback()
+        # 4. Tracking ID
+        try:
+            db.session.execute(text("ALTER TABLE customer_orders ADD COLUMN tracking_id VARCHAR(50)"))
+            db.session.commit()
+        except: db.session.rollback()
 
-            # 5. Labour Verification
-            for col, dtype in [("profile_pic", "VARCHAR(255)"), ("aadhaar_pic", "VARCHAR(255)"), ("is_verified", "BOOLEAN DEFAULT FALSE"), ("address", "VARCHAR(255)")]:
-                try:
-                    db.session.execute(text(f"ALTER TABLE labour_workers ADD COLUMN {col} {dtype}"))
-                    db.session.commit()
-                except Exception:
-                    db.session.rollback()
-            
-            print("[DB Migration] Schema Sync: Processed.")
-            
-            # Skip create_all by default to prevent handshake hangs
-            if os.getenv('SYNC_DB_ON_START', 'False') == 'True':
-                db.create_all()
-                print("[DB Orbit] Cloud Synchronization: ACTIVE.")
-            else:
-                print("[DB Orbit] Connection Synchronized Successfully.")
-        except Exception as e:
-            print(f"[DB Warning] Quick Sync Disturbance: {str(e)}")
-            print("[DB Orbit] Continuing in Resilient Mode.")
+        # 5. Labour Verification
+        for col, dtype in [("profile_pic", "VARCHAR(255)"), ("aadhaar_pic", "VARCHAR(255)"), ("is_verified", "BOOLEAN DEFAULT FALSE"), ("address", "VARCHAR(255)")]:
+            try:
+                db.session.execute(text(f"ALTER TABLE labour_workers ADD COLUMN {col} {dtype}"))
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+        
+        print("[DB Migration] Schema Sync: Processed.")
+        
+        # Skip create_all by default to prevent handshake hangs
+        if os.getenv('SYNC_DB_ON_START', 'False') == 'True':
+            db.create_all()
+            print("[DB Orbit] Cloud Synchronization: ACTIVE.")
+        else:
+            print("[DB Orbit] Connection Synchronized Successfully.")
+    except Exception as e:
+        print(f"[DB Warning] Quick Sync Disturbance: {str(e)}")
+        print("[DB Orbit] Continuing in Resilient Mode.")
     
 # ---------------------------------------------------------
 # SECURITY HEADERS (Improve Lighthouse Best Practices Score)
