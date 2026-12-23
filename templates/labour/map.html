@@ -10,6 +10,10 @@
         border-radius: 20px;
         border: 1px solid var(--border-glass);
         box-shadow: var(--shadow-green);
+        background: #1a1f2e;
+    }
+    #labour-map .leaflet-tile-pane {
+        filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
     .leaflet-popup-content-wrapper, .leaflet-popup-tip {
         background: rgba(15, 23, 42, 0.9) !important;
@@ -92,17 +96,15 @@
             var mapEl = document.getElementById('labour-map');
             if (!mapEl || mapInstance) return;
 
-            // Use high-performance dark tiles (CartoDB Dark Matter) instead of CSS filters
             mapInstance = L.map('labour-map', {
                 fadeAnimation: true,
                 zoomAnimation: true,
                 markerZoomAnimation: true
             }).setView([20.5937, 78.9629], 5);
-            
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-                attribution: '&copy; CartoDB',
-                subdomains: 'abcd',
-                maxZoom: 20
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
             }).addTo(mapInstance);
 
             markers.addTo(mapInstance);

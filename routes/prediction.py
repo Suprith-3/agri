@@ -33,8 +33,23 @@ def yield_prediction():
             
             data = predictor.predict(crop, area, state, district, soil_type, irrigation)
             
+            if not data or data.get('_error'):
+                err_msg = data.get('_error') if isinstance(data, dict) else 'Could not generate prediction.'
+                flash(f'Prediction failed: {err_msg}', 'danger')
+                return render_template('prediction/yield.html', result=None)
+            
             # Additional tips
             tips = predictor.get_improvement_suggestions(crop, soil_type, irrigation)
+            
+            total_yield = round(float(data.get('total_yield') or 0), 2)
+            yield_per_acre = round(float(data.get('yield_per_acre') or 0), 2)
+            est_revenue = round(float(data.get('total_revenue') or 0), 0)
+            est_cost = round(float(data.get('cost_of_cultivation') or 0), 0)
+            market_price = round(float(data.get('estimated_market_price') or 0), 0)
+            est_profit = data.get('estimated_profit')
+            if est_profit is None or (float(est_profit) == 0 and (est_revenue > 0 or est_cost > 0)):
+                est_profit = est_revenue - est_cost
+            est_profit = round(float(est_profit or 0), 0)
             
             record = YieldPrediction(
                 user_id=current_user.id,
@@ -42,20 +57,20 @@ def yield_prediction():
                 area=area,
                 soil_type=soil_type,
                 irrigation=irrigation,
-                predicted_yield=data.get('total_yield', 0),
-                estimated_revenue=data.get('total_revenue', 0)
+                predicted_yield=total_yield,
+                estimated_revenue=est_revenue
             )
             db.session.add(record)
             db.session.commit()
             
             # Safely round the results for UI display
             formatted_result = {
-                'total_yield': round(float(data.get('total_yield') or 0), 2),
-                'yield_per_acre': round(float(data.get('yield_per_acre') or 0), 2),
-                'est_revenue': round(float(data.get('total_revenue') or 0), 0),
-                'est_profit': round(float(data.get('estimated_profit') or 0), 0),
-                'est_cost': round(float(data.get('cost_of_cultivation') or 0), 0),
-                'market_price': round(float(data.get('estimated_market_price') or 0), 0),
+                'total_yield': total_yield,
+                'yield_per_acre': yield_per_acre,
+                'est_revenue': est_revenue,
+                'est_profit': est_profit,
+                'est_cost': est_cost,
+                'market_price': market_price,
                 'confidence': data.get('confidence_score', '80%'),
                 'tips': tips,
                 'crop': crop,

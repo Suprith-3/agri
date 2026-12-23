@@ -10,6 +10,10 @@
         border-radius: 24px;
         border: 1px solid rgba(255, 255, 255, 0.1);
         box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        background: #1a1f2e;
+    }
+    #map .leaflet-tile-pane {
+        filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
     }
     .map-card {
         background: rgba(15, 23, 42, 0.6);
@@ -229,8 +233,9 @@
 
     var map = L.map('map').setView([16.18, 75.70], 10);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap contributors'
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
     }).addTo(map);
 
     var markers = L.layerGroup().addTo(map);

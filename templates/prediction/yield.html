@@ -97,14 +97,14 @@
                 <div class="col-sm-6">
                     <div class="glass-card p-4 text-center border-glow" style="background: linear-gradient(135deg, rgba(46, 125, 50, 0.4), rgba(76, 175, 80, 0.2)); border: 1px solid rgba(76, 175, 80, 0.4);">
                         <p class="text-secondary text-uppercase fw-bold small mb-2 letter-spacing-1">Estimated Net Profit</p>
-                        <h1 class="display-5 fw-bold text-glow mb-1">₹<span class="counter" data-count="{{ result.est_profit|round }}">0</span></h1>
-                        <span class="fs-6 text-success fw-bold">Projected Net Gain</span>
+                        <h1 class="display-5 fw-bold text-glow mb-1">₹<span class="counter" data-count="{{ result.est_profit|round|int }}">{{ "{:,.0f}".format(result.est_profit) }}</span></h1>
+                        <span class="fs-6 {{ 'text-danger' if result.est_profit < 0 else 'text-success' }} fw-bold">{{ 'Projected Net Loss' if result.est_profit < 0 else 'Projected Net Gain' }}</span>
                     </div>
                 </div>
                 <div class="col-sm-6">
                     <div class="glass-card p-4 text-center border-glow" style="background: linear-gradient(135deg, rgba(27, 74, 32, 0.4), rgba(46, 125, 50, 0.2));">
                         <p class="text-secondary text-uppercase fw-bold small mb-2 letter-spacing-1">Expected Total Yield</p>
-                        <h1 class="display-4 fw-bold text-white mb-1"><span class="counter" data-count="{{ result.total_yield|round }}">0</span></h1>
+                        <h1 class="display-4 fw-bold text-white mb-1"><span class="counter" data-count="{{ result.total_yield|round|int }}">{{ "{:,.0f}".format(result.total_yield) }}</span></h1>
                         <span class="text-secondary small border-top border-glass pt-2 mt-2 d-block">{{ "%.1f"|format(result.yield_per_acre) }} Tonnes/Acre Avg.</span>
                     </div>
                 </div>
@@ -195,6 +195,8 @@
 
     // Initialize Map
     function initMap() {
+        const mapEl = document.getElementById('map');
+        if (!mapEl || mapEl._leaflet_id) return;
         // Default center (India)
         map = L.map('map').setView([20.5937, 78.9629], 5);
         
@@ -212,15 +214,20 @@
     function initCounters() {
         const counters = document.querySelectorAll('.counter');
         counters.forEach(counter => {
-            const target = +counter.getAttribute('data-count');
-            if (isNaN(target)) return;
-            const duration = 1500;
-            const step = target / (duration / 16);
+            const target = Number(counter.getAttribute('data-count'));
+            if (!Number.isFinite(target) || target === 0) {
+                counter.innerText = Number.isFinite(target) ? target.toLocaleString() : '0';
+                return;
+            }
+            const duration = 1200;
+            const step = Math.abs(target) / (duration / 16);
+            const sign = target < 0 ? -1 : 1;
+            const absTarget = Math.abs(target);
             let current = 0;
             const update = () => {
                 current += step;
-                if (current < target) {
-                    counter.innerText = Math.floor(current).toLocaleString();
+                if (current < absTarget) {
+                    counter.innerText = (sign * Math.floor(current)).toLocaleString();
                     requestAnimationFrame(update);
                 } else {
                     counter.innerText = target.toLocaleString();
@@ -283,7 +290,7 @@
         initCounters();
     });
     
-    document.body.addEventListener('htmx:afterOnLoad', () => {
+    document.body.addEventListener('htmx:afterSwap', () => {
         if (!document.getElementById('map')) return;
         initMap();
         initCounters();
